@@ -122,3 +122,36 @@ test_that("genlight objects do not take a mixture of positive and negative subsc
   skip_on_cran()
   expect_error(xx[, c(2, -1)], ".* may be mixed with negative subscript")
 })
+
+test_that("(#381) C dot products and sums match R with missing data", {
+  # https://github.com/thibautjombart/adegenet/issues/381
+  set.seed(1)
+  mat <- matrix(
+    sample(c(0L, 1L, 2L, NA_integer_), 15 * 200,
+           replace = TRUE, prob = c(0.4, 0.3, 0.2, 0.1)),
+    nrow = 15
+  )
+  keep <- apply(mat, 2, function(col) !all(is.na(col)) && var(col, na.rm = TRUE) > 0)
+  mat <- mat[, keep]
+  gl <- new("genlight", mat, ploidy = 2L, parallel = FALSE)
+
+  for (cent in c(FALSE, TRUE)) {
+    for (sc in c(FALSE, TRUE)) {
+      p_c <- glPca(gl, center = cent, scale = sc, nf = 3, loadings = FALSE, useC = TRUE)
+      p_r <- glPca(gl, center = cent, scale = sc, nf = 3, loadings = FALSE, useC = FALSE, parallel = FALSE)
+      expect_equal(p_c$eig, p_r$eig, tolerance = 1e-10)
+      expect_equal(abs(p_c$scores), abs(p_r$scores), tolerance = 1e-10)
+    }
+  }
+
+  # alleleAsUnit = TRUE (snpbin_dotprod_int)
+  dp_c <- as.matrix(glDotProd(gl, center = TRUE, scale = FALSE, alleleAsUnit = TRUE))
+  mu <- glMean(gl, alleleAsUnit = TRUE)
+  m_adj <- sweep(mat, 2, mu, "-")
+  m_adj[is.na(m_adj)] <- 0
+  expect_equal(dp_c, tcrossprod(m_adj), tolerance = 1e-10, check.attributes = FALSE)
+
+  # GLsumInt and GLsumFreq
+  expect_equal(glSum(gl, alleleAsUnit = TRUE), colSums(mat, na.rm = TRUE), check.attributes = FALSE)
+  expect_equal(glSum(gl, alleleAsUnit = FALSE), colSums(mat / 2, na.rm = TRUE), tolerance = 1e-12, check.attributes = FALSE)
+})

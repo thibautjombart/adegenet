@@ -397,8 +397,10 @@ double snpbin_dotprod_int(struct snpbin *x, struct snpbin *y, double *mean, doub
     int P = nLoc(x), i;
     double res = 0.0;
     int *vecx, *vecy;
+    unsigned char *is_na;
     vecx = (int *) calloc(P, sizeof(int));
     vecy = (int *) calloc(P, sizeof(int));
+    is_na = (unsigned char *) calloc(P, sizeof(unsigned char));
 
     /* conversion to integers */
     snpbin2intvec(x, (int *) vecx);
@@ -415,9 +417,19 @@ double snpbin_dotprod_int(struct snpbin *x, struct snpbin *y, double *mean, doub
     /* 	printf("%i", vecy[i]); */
     /* } */
 
+    /* mark missing loci in O(nNA) */
+    for(i=0;i<*(x->nanb);i++){
+	int pos = (x->naposi)[i];
+	if(pos >= 0 && pos < P) is_na[pos] = 1;
+    }
+    for(i=0;i<*(y->nanb);i++){
+	int pos = (y->naposi)[i];
+	if(pos >= 0 && pos < P) is_na[pos] = 1;
+    }
+
     /* compute dot product */
     for(i=0;i<P;i++){
-	if(snpbin_isna(x,i) == 0 && snpbin_isna(y,i) == 0){
+	if(!is_na[i]){
 	    /* res += ((vecx[i]-mean[i])/sd[i]) * ((vecy[i]-mean[i])/sd[i]); */
 	    res += ((vecx[i]-mean[i])/sd[i]) * ((vecy[i]-mean[i])/sd[i]);
 	    /* printf("\ntemp value of increment: %f", ((vecx[i]-mean[i])/sd[i]) * ((vecy[i]-mean[i])/sd[i])); */
@@ -428,6 +440,7 @@ double snpbin_dotprod_int(struct snpbin *x, struct snpbin *y, double *mean, doub
     /* free memory */
     free(vecx);
     free(vecy);
+    free(is_na);
 
     return res;
 }
@@ -442,8 +455,10 @@ double snpbin_dotprod_freq(struct snpbin *x, struct snpbin *y, double *mean, dou
     int P = nLoc(x), i;
     double res = 0.0;
     double *vecx, *vecy;
+    unsigned char *is_na;
     vecx = (double *) calloc(P, sizeof(double));
     vecy = (double *) calloc(P, sizeof(double));
+    is_na = (unsigned char *) calloc(P, sizeof(unsigned char));
 	
     /* conversion to integers or frequencies*/
     snpbin2freq(x, vecx);
@@ -460,9 +475,19 @@ double snpbin_dotprod_freq(struct snpbin *x, struct snpbin *y, double *mean, dou
     /* 	printf("%i", vecy[i]); */
     /* } */
 
+    /* mark missing loci in O(nNA) */
+    for(i=0;i<*(x->nanb);i++){
+	int pos = (x->naposi)[i];
+	if(pos >= 0 && pos < P) is_na[pos] = 1;
+    }
+    for(i=0;i<*(y->nanb);i++){
+	int pos = (y->naposi)[i];
+	if(pos >= 0 && pos < P) is_na[pos] = 1;
+    }
+
     /* compute dot product */
     for(i=0;i<P;i++){
-	if(snpbin_isna(x,i) == 0 && snpbin_isna(y,i) == 0){
+	if(!is_na[i]){
 	    /* res += ((vecx[i]-mean[i])/sd[i]) * ((vecy[i]-mean[i])/sd[i]); */
 	    res += ((vecx[i]-mean[i])/sd[i]) * ((vecy[i]-mean[i])/sd[i]);
 	    /* printf("\ntemp value of increment: %f", ((vecx[i]-mean[i])/sd[i]) * ((vecy[i]-mean[i])/sd[i])); */
@@ -473,6 +498,7 @@ double snpbin_dotprod_freq(struct snpbin *x, struct snpbin *y, double *mean, dou
     /* free memory */
     free(vecx);
     free(vecy);
+    free(is_na);
 
     return res;
 }
