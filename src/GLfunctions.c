@@ -99,8 +99,13 @@ void GLsumInt(unsigned char *gen, int *nbvecperind, int *byteveclength, int *nbn
 		/* conversion to integers of current indiv */
 		snpbin2intvec(&(dat.x[i]), vecIntTemp);
 
+		for(j=0; j < *(dat.x[i].nanb); j++){
+			int pos = (dat.x[i].naposi)[j];
+			if(pos >= 0 && pos < *nloc) vecIntTemp[pos] = 0;
+		}
+
 		for(j=0; j < *nloc; j++){ /* for all loci */
-			if(!snpbin_isna(&(dat.x[i]), j)) res[j] += vecIntTemp[j];
+			res[j] += vecIntTemp[j];
 		}
 	}
 }
@@ -129,8 +134,13 @@ void GLsumFreq(unsigned char *gen, int *nbvecperind, int *byteveclength, int *nb
 		/* conversion to frequencies of current indiv */
 		snpbin2freq(&(dat.x[i]), vecFreqTemp);
 
+		for(j=0; j < *(dat.x[i].nanb); j++){
+			int pos = (dat.x[i].naposi)[j];
+			if(pos >= 0 && pos < *nloc) vecFreqTemp[pos] = 0.0;
+		}
+
 		for(j=0; j < *nloc; j++){ /* for all loci */
-			if(!snpbin_isna(&(dat.x[i]), j)) res[j] += vecFreqTemp[j];
+			res[j] += vecFreqTemp[j];
 		}
 	}
 }
