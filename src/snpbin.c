@@ -389,6 +389,16 @@ short int snpbin_isna(struct snpbin *x, int i){
 
 
 
+static void snpbin_mark_na(struct snpbin *x, unsigned char *is_na, int P){
+    int i;
+    for(i=0;i<*(x->nanb);i++){
+	int pos = (x->naposi)[i];
+	if(pos >= 0 && pos < P) is_na[pos] = 1;
+    }
+}
+
+
+
 /* Function to compute one dot products between two individuals */
 /* centring and scaling is always used */
 /* but need to pass vectors of 0 and 1*/
@@ -418,14 +428,8 @@ double snpbin_dotprod_int(struct snpbin *x, struct snpbin *y, double *mean, doub
     /* } */
 
     /* mark missing loci in O(nNA) */
-    for(i=0;i<*(x->nanb);i++){
-	int pos = (x->naposi)[i];
-	if(pos >= 0 && pos < P) is_na[pos] = 1;
-    }
-    for(i=0;i<*(y->nanb);i++){
-	int pos = (y->naposi)[i];
-	if(pos >= 0 && pos < P) is_na[pos] = 1;
-    }
+    snpbin_mark_na(x, is_na, P);
+    snpbin_mark_na(y, is_na, P);
 
     /* compute dot product */
     for(i=0;i<P;i++){
@@ -476,14 +480,8 @@ double snpbin_dotprod_freq(struct snpbin *x, struct snpbin *y, double *mean, dou
     /* } */
 
     /* mark missing loci in O(nNA) */
-    for(i=0;i<*(x->nanb);i++){
-	int pos = (x->naposi)[i];
-	if(pos >= 0 && pos < P) is_na[pos] = 1;
-    }
-    for(i=0;i<*(y->nanb);i++){
-	int pos = (y->naposi)[i];
-	if(pos >= 0 && pos < P) is_na[pos] = 1;
-    }
+    snpbin_mark_na(x, is_na, P);
+    snpbin_mark_na(y, is_na, P);
 
     /* compute dot product */
     for(i=0;i<P;i++){
