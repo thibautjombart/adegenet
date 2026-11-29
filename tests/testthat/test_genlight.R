@@ -135,6 +135,7 @@ test_that("(#381) C dot products and sums match R with missing data", {
   mat <- mat[, keep]
   gl <- new("genlight", mat, ploidy = 2L, parallel = FALSE)
 
+  # Compare glPca outputs for R and C implementations for each config combination of center and scale.
   for (cent in c(FALSE, TRUE)) {
     for (sc in c(FALSE, TRUE)) {
       p_c <- glPca(gl, center = cent, scale = sc, nf = 3, loadings = FALSE, useC = TRUE)
@@ -144,14 +145,14 @@ test_that("(#381) C dot products and sums match R with missing data", {
     }
   }
 
-  # alleleAsUnit = TRUE (snpbin_dotprod_int)
+  # Validate snpbin_dotprod_int (called by glDotProd when alleleAsUnit = TRUE) against base R equivalent.
   dp_c <- as.matrix(glDotProd(gl, center = TRUE, scale = FALSE, alleleAsUnit = TRUE))
   mu <- glMean(gl, alleleAsUnit = TRUE)
   m_adj <- sweep(mat, 2, mu, "-")
   m_adj[is.na(m_adj)] <- 0
   expect_equal(dp_c, tcrossprod(m_adj), tolerance = 1e-10, check.attributes = FALSE)
 
-  # GLsumInt and GLsumFreq
+  # Validate GLsumInt and GLsumFreq (switched by alleleAsUnit) against base R equivalent.
   expect_equal(glSum(gl, alleleAsUnit = TRUE), colSums(mat, na.rm = TRUE), check.attributes = FALSE)
   expect_equal(glSum(gl, alleleAsUnit = FALSE), colSums(mat / 2, na.rm = TRUE), tolerance = 1e-12, check.attributes = FALSE)
 })
